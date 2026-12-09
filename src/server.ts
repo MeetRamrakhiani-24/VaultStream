@@ -1,43 +1,46 @@
 import { createServer } from "node:http";
 import app from "./app";
+import { env } from "./config/env";
 
-const port = Number(process.env.PORT ?? 3000);
+async function startServer(): Promise<void> {
 
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error("PORT must be an integer between 1 and 65535");
-}
+  const server = createServer(app);             
 
-const server = createServer(app);
+  server.on("error", (error: Error) => {
+    console.error("HTTP server error", error);
+    process.exitCode = 1;
+  });
 
-server.on("error", (error: Error) => {
-  console.error("HTTP server error", error);
-  process.exitCode = 1;
-});
+  server.listen(env.port, () => {
+    console.info(`VaultStream listening on http://localhost:${env.port}`);
 
-server.listen(port, () => {
-  console.info(`VaultStream listening on http://localhost:${port}`);
+    let shutdownStarted = false;
 
-  let shutdownStarted = false;
-
-  const shutdown = (signal: NodeJS.Signals): void => {
-    if (shutdownStarted) {
-      return;
-    }
-
-    shutdownStarted = true;
-    console.info(`${signal} received; closing HTTP server`);
-
-    server.close((error?: Error) => {
-      if (error) {
-        console.error("HTTP server shutdown failed", error);
-        process.exitCode = 1;
+    const shutdown = (signal: NodeJS.Signals): void => {
+      if (shutdownStarted) {
         return;
       }
 
-      console.info("HTTP server closed");
-    });
-  };
+      shutdownStarted = true;
+      console.info(`${signal} received; closing HTTP server`);
 
-  process.on("SIGINT", () => shutdown("SIGINT"));
-  process.on("SIGTERM", () => shutdown("SIGTERM"));
+      server.close((error?: Error) => {
+        if (error) {
+          console.error("HTTP server shutdown failed", error);
+          process.exitCode = 1;
+          return;
+        }
+
+        console.info("HTTP server closed");
+      });
+    };
+
+    process.on("SIGINT", () => shutdown("SIGINT"));
+    process.on("SIGTERM", () => shutdown("SIGTERM"));
+  });
+}
+
+void startServer().catch((error: unknown) => {
+  console.error("VaultStream startup failed", error);
+  process.exitCode = 1;
 });
