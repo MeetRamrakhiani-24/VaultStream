@@ -1,0 +1,37 @@
+{
+  "name": "vaultstream",
+  "version": "1.0.0",
+  "description": "**VaultStream** is a multi-user File Storage and Audit Log Management Platform built with **TypeScript**, **Node.js**, **Express.js**, and **EJS**—engineered with zero external databases, relying entirely on Node.js native streams, filesystem persistence, and event-driven logging.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MeetRamrakhiani-24/VaultStream.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/MeetRamrakhiani-24/VaultStream/issues"
+  },
+  "homepage": "https://github.com/MeetRamrakhiani-24/VaultStream#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

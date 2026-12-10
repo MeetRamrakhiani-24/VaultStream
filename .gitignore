@@ -1,1 +1,8 @@
 .DS_Store
+node_modules/
+dist/
+.env
+storage/*.json
+storage/*.log
+storage/uploads/*
+!storage/uploads/.gitkeep

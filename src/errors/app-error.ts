@@ -1,0 +1,44 @@
+export class AppError extends Error {
+  constructor(
+    message: string,
+    readonly statusCode: number,
+    readonly code: string,
+  ) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+export class ValidationError extends AppError {
+  constructor(message = "Request validation failed") {
+    super(message, 400, "VALIDATION_ERROR");
+  }
+}
+
+export class AuthError extends AppError {
+  constructor(message = "Authentication required") {
+    super(message, 401, "AUTH_ERROR");
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = "Access forbidden") {
+    super(message, 403, "FORBIDDEN");
+  }
+}
+
+export class NotFoundError extends AppError {
+  constructor(message = "Resource not found") {
+    super(message, 404, "NOT_FOUND");
+  }
+}
+
+export class RateLimitError extends AppError {
+  constructor(message = "Too many requests") {
+    super(message, 429, "RATE_LIMITED");
+  }
+}
+
+export function isAppError(value: unknown): value is AppError {
+  return value instanceof AppError;
+}
