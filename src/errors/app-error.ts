@@ -39,6 +39,12 @@ export class RateLimitError extends AppError {
   }
 }
 
+export class DuplicateError extends AppError {
+  constructor(message = "Resource already exists") {
+    super(message, 409, "DUPLICATE");
+  }
+}
+
 export function isAppError(value: unknown): value is AppError {
   return value instanceof AppError;
 }

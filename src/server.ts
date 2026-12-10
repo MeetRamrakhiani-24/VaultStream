@@ -1,8 +1,10 @@
 import { createServer } from "node:http";
 import app from "./app";
 import { env } from "./config/env";
+import { initializeStorage } from "./storage/storage-init";
 
 async function startServer(): Promise<void> {
+  await initializeStorage();
 
   const server = createServer(app);             
 
