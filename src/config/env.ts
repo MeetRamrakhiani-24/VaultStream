@@ -49,10 +49,13 @@ if (!jwtSecret) {
   throw new Error("JWT_SECRET must be set to a non-empty value");
 }
  
+const jwtExpiresIn = process.env.JWT_EXPIRES_IN?.trim() || "1h";
+
 export const env = {
   port: parsePort(process.env.PORT),
   nodeEnv: parseNodeEnv(process.env.NODE_ENV),
   jwtSecret,
+  jwtExpiresIn,
   storageDir: resolve(process.env.STORAGE_DIR ?? "./storage"),
   maxFileSizeBytes: parseMaxFileSizeBytes(process.env.MAX_FILE_SIZE_MB),
 } as const;
