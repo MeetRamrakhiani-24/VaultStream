@@ -12,3 +12,29 @@ export interface IUser {
   role: UserRole;
   createdAt: string;
 }
+
+export enum AuditAction {
+  UPLOAD = "UPLOAD",
+  DOWNLOAD = "DOWNLOAD",
+  DELETE = "DELETE",
+}
+
+export interface IFile {
+  id: string;
+  originalName: string;
+  storedName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface IAuditEntry {
+  timestamp: string;
+  action: AuditAction;
+  userId: string;
+  userEmail: string;
+  userRole: UserRole;
+  fileId: string;
+  fileName: string;
+}

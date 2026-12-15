@@ -57,6 +57,12 @@ export class DuplicateError extends AppError {
   }
 }
 
+export class PayloadTooLargeError extends AppError {
+  constructor(message = "File size exceeds maximum allowed limit") {
+    super(message, 413, "PAYLOAD_TOO_LARGE");
+  }
+}
+
 export function isAppError(value: unknown): value is AppError {
   return value instanceof AppError;
 }
