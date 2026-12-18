@@ -27,6 +27,7 @@ export interface IFile {
   uploadedBy: string;
   createdAt: string;
   updatedAt: string;
+  deletedAt: string | null;
 }
 
 export type IFileRecord = IFile;

@@ -1,43 +1,47 @@
+import { randomUUID } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 import { env } from "../config/env";
-import { AuditAction, IAuditEntry, UserRole } from "../types/models";
+import { auditEmitter, AuditEventEmitter } from "../events/audit-event-emitter";
+import { AuditAction, AuditMetadata } from "../types/models";
 
-export interface RecordAuditInput {
+export interface AuditRecord {
   action: AuditAction;
-  userId: string;
-  userEmail: string;
-  userRole: UserRole;
-  fileId: string;
-  fileName: string;
+  actorId: string | null;
+  targetId: string | null;
+  ipAddress: string;
+  metadata: AuditMetadata;
 }
 
-export class AuditService {
-  private writeQueue: Promise<void> = Promise.resolve();
+/** Publishes an audit entry. Returns immediately; persistence happens in the listener. */
+export function recordAudit(
+  record: AuditRecord,
+  emitter: AuditEventEmitter = auditEmitter,
+): void {
+  emitter.publish({
+    id: randomUUID(),
+    timestamp: new Date().toISOString(),
+    ...record,
+  });
+}
 
-  constructor(private readonly filePath: string = join(env.storageDir, "audit.log")) {}
+/**
+ * Subscribes an NDJSON writer to audit entries. Writes are serialised so
+ * lines never interleave, and failures are logged without crashing the server.
+ */
+export function attachAuditWriter(
+  emitter: AuditEventEmitter = auditEmitter,
+  filePath: string = join(env.storageDir, "audit.log"),
+): () => void {
+  let queue: Promise<void> = Promise.resolve();
 
-  async log(input: RecordAuditInput): Promise<IAuditEntry> {
-    const entry: IAuditEntry = {
-      timestamp: new Date().toISOString(),
-      action: input.action,
-      userId: input.userId,
-      userEmail: input.userEmail,
-      userRole: input.userRole,
-      fileId: input.fileId,
-      fileName: input.fileName,
-    };
+  return emitter.subscribe((entry) => {
+    const line = `${JSON.stringify(entry)}\n`;
 
-    const appendPromise = this.writeQueue.then(() =>
-      appendFile(this.filePath, `${JSON.stringify(entry)}\n`, "utf8"),
-    );
-
-    this.writeQueue = appendPromise.then(
-      () => undefined,
-      () => undefined,
-    );
-
-    await appendPromise;
-    return entry;
-  }
+    queue = queue
+      .then(() => appendFile(filePath, line, "utf8"))
+      .catch((error: unknown) => {
+        console.error("Failed to write audit entry", error);
+      });
+  });
 }
