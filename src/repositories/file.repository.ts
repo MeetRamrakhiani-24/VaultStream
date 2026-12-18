@@ -49,6 +49,7 @@ export class FileRepository {
       uploadedBy: input.uploadedBy,
       createdAt: now,
       updatedAt: now,
+      deletedAt: null,
     };
 
     await this.store.update((files) => [...files, createdFile]);

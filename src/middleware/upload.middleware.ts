@@ -1,101 +1,43 @@
-import { randomUUID } from "node:crypto";
-import { join, extname } from "node:path";
-import type { NextFunction, Request, RequestHandler, Response } from "express";
-import multer from "multer";
+import type { Request } from "express";
 import { env } from "../config/env";
-import {
-  PayloadTooLargeError,
-  ValidationError,
-} from "../errors/app-error";
+import { PayloadTooLargeError, ValidationError } from "../errors/app-error";
+import { parseFileName, parseTagsHeader, UploadMetadata } from "../utils/file-input";
 
-const allowedMimeTypes = new Set([
-  "application/pdf",
-  "text/plain",
-  "text/csv",
-  "text/markdown",
-  "application/json",
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
-  "application/zip",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-]);
+const DEFAULT_MIME_TYPE = "application/octet-stream";
 
-const uploadsDirectory = join(env.storageDir, "uploads");
+export function readUploadMetadata(req: Request): UploadMetadata {
+  const mimeType =
+    req.get("content-type")?.split(";")[0]?.trim().toLowerCase() || DEFAULT_MIME_TYPE;
 
-const multerInstance = multer({
-  storage: multer.diskStorage({
-    destination: (
-      _req: Request,
-      _file: Express.Multer.File,
-      callback: (error: Error | null, destination: string) => void,
-    ): void => {
-      callback(null, uploadsDirectory);
-    },
-    filename: (
-      _req: Request,
-      file: Express.Multer.File,
-      callback: (error: Error | null, filename: string) => void,
-    ): void => {
-      const extension = extname(file.originalname).toLowerCase();
-      const safeExtension = /^\.[a-z0-9]{1,10}$/.test(extension)
-        ? extension
-        : "";
+  if (mimeType === "multipart/form-data") {
+    throw new ValidationError("Send the raw file as the request body, not as multipart form data");
+  }
 
-      callback(null, `${randomUUID()}${safeExtension}`);
-    },
-  }),
-  fileFilter: (
-    _req: Request,
-    file: Express.Multer.File,
-    callback: multer.FileFilterCallback,
-  ): void => {
-    if (!allowedMimeTypes.has(file.mimetype)) {
-      callback(
-        new ValidationError(`Unsupported file type: ${file.mimetype}`),
-      );
-      return;
+  const contentLength = req.get("content-length");
+
+  if (contentLength !== undefined) {
+    const declared = Number(contentLength);
+
+    if (!Number.isSafeInteger(declared) || declared < 0) {
+      throw new ValidationError("Content-Length header is invalid");
     }
 
-    callback(null, true);
-  },
-  limits: {
-    fileSize: env.maxFileSizeBytes,
-    files: 1,
-  },
-});
+    if (declared > env.maxFileSizeBytes) {
+      throw new PayloadTooLargeError(
+        `File exceeds maximum allowed size of ${env.maxFileSizeBytes} bytes`,
+      );
+    }
+  }
 
-export function uploadSingleFile(fieldName = "file"): RequestHandler {
-  const singleFileMiddleware = multerInstance.single(fieldName);
+  const rawName = req.get("x-file-name");
 
-  return (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): void => {
-    singleFileMiddleware(req, res, (error: unknown): void => {
-      if (!error) {
-        next();
-        return;
-      }
+  if (rawName === undefined) {
+    throw new ValidationError("x-file-name header is required");
+  }
 
-      if (error instanceof multer.MulterError) {
-        if (error.code === "LIMIT_FILE_SIZE") {
-          next(
-            new PayloadTooLargeError(
-              `File exceeds maximum allowed size of ${env.maxFileSizeBytes} bytes`,
-            ),
-          );
-          return;
-        }
-
-        next(new ValidationError(`Upload error: ${error.message}`));
-        return;
-      }
-
-      next(error);
-    });
+  return {
+    originalName: parseFileName(rawName),
+    mimeType,
+    tags: parseTagsHeader(req.get("x-file-tags")),
   };
 }
