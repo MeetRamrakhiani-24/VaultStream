@@ -1,4 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
+import { getClientIp } from "../utils/client-ip";
 import { ValidationError, UnauthorizedError } from "../errors/app-error";
 import { AuthService, LoginInput, RegisterInput } from "../services/auth.service";
 import { UserRole } from "../types/models";
@@ -70,6 +71,7 @@ export class AuthController {
         email: getRequiredString(req.body, "email"),
         password: getRequiredString(req.body, "password"),
         role: getOptionalRole(req.body),
+        ipAddress: getClientIp(req),
       };
 
       const result = await this.authService.register(input);
@@ -97,6 +99,7 @@ export class AuthController {
       const input: LoginInput = {
         email: getString(req.body, "email"),
         password: getString(req.body, "password"),
+        ipAddress: getClientIp(req),
       };
 
       const result = await this.authService.login(input);

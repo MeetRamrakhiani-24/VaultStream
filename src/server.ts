@@ -2,9 +2,12 @@ import { createServer } from "node:http";
 import app from "./app";
 import { env } from "./config/env";
 import { initializeStorage } from "./storage/storage-init";
+import { attachAuditWriter } from "./services/audit.service";
 
 async function startServer(): Promise<void> {
   await initializeStorage();
+
+  attachAuditWriter();
 
   const server = createServer(app);             
 

@@ -4,9 +4,10 @@ import {
   UnauthorizedError,
   ValidationError,
 } from "../errors/app-error";
-import { IUser, UserRole } from "../types/models";
+import { AuditAction, IUser, UserRole } from "../types/models";
 import { hashPassword, verifyPassword } from "../utils/password";
 import { signAccessToken } from "../utils/jwt";
+import { recordAudit } from "./audit.service";
 
 export interface PublicUser {
   id: string;
@@ -21,11 +22,13 @@ export interface RegisterInput {
   email: string;
   password: string;
   role?: UserRole;
+  ipAddress: string;
 }
 
 export interface LoginInput {
   email: string;
   password: string;
+  ipAddress: string;
 }
 
 export interface AuthResult {
@@ -74,6 +77,15 @@ export class AuthService {
       passwordHash,
       role,
     });
+
+    recordAudit({
+      action: AuditAction.USER_REGISTER,
+      actorId: user.id,
+      targetId: user.id,
+      ipAddress: input.ipAddress,
+      metadata: { email: user.email, role: user.role },
+    });
+
     const publicUser = this.toPublicUser(user);
     const token = signAccessToken({
       id: user.id,
@@ -88,12 +100,14 @@ export class AuthService {
     const email = input.email.trim();
 
     if (!email || !input.password) {
+      this.recordLoginFailure(email, input.ipAddress, "missing_credentials");
       throw new UnauthorizedError("Invalid email or password");
     }
 
     const user = await this.userRepository.findByEmail(email);
 
     if (!user) {
+      this.recordLoginFailure(email, input.ipAddress, "unknown_email");
       throw new UnauthorizedError("Invalid email or password");
     }
 
@@ -103,8 +117,17 @@ export class AuthService {
     );
 
     if (!passwordMatches) {
+      this.recordLoginFailure(email, input.ipAddress, "wrong_password");
       throw new UnauthorizedError("Invalid email or password");
     }
+
+    recordAudit({
+      action: AuditAction.USER_LOGIN,
+      actorId: user.id,
+      targetId: user.id,
+      ipAddress: input.ipAddress,
+      metadata: { email: user.email, role: user.role },
+    });
 
     const publicUser = this.toPublicUser(user);
     const token = signAccessToken({
@@ -124,6 +147,16 @@ export class AuthService {
     }
 
     return this.toPublicUser(user);
+  }
+
+  private recordLoginFailure(email: string, ipAddress: string, reason: string): void {
+    recordAudit({
+      action: AuditAction.LOGIN_FAILED,
+      actorId: null,
+      targetId: null,
+      ipAddress,
+      metadata: { email, reason },
+    });
   }
 
   private toPublicUser(user: IUser): PublicUser {
