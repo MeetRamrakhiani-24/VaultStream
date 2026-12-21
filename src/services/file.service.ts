@@ -30,6 +30,7 @@ import {
   IFile,
   UserRole,
 } from "../types/models";
+import { LogExecution } from "../decorators/log-execution";
 
 export interface FileActor {
   id: string;
@@ -111,6 +112,7 @@ export class FileService {
     private readonly uploadsDir: string = join(env.storageDir, "uploads"),
   ) {}
 
+  @LogExecution
   async uploadFile(
     source: Readable,
     metadata: UploadMetadata,
@@ -156,11 +158,16 @@ export class FileService {
     }
   }
 
+  @LogExecution
   async listFiles(query: ListFilesQuery): Promise<PaginatedFiles> {
     const all = await this.fileRepository.findAll();
     const search = query.search?.toLowerCase();
 
     const filtered = all.filter((file) => {
+      if (file.deletedAt !== null) {
+        return false;
+      }
+
       if (search !== undefined && !file.originalName.toLowerCase().includes(search)) {
         return false;
       }
@@ -197,7 +204,7 @@ export class FileService {
   async getFileById(fileId: string): Promise<IFile> {
     const file = await this.fileRepository.findById(fileId);
 
-    if (!file) {
+    if (!file || file.deletedAt !== null) {
       throw new NotFoundError("File not found");
     }
 
@@ -284,24 +291,26 @@ export class FileService {
     return updated;
   }
 
+  @LogExecution
   async deleteFile(fileId: string, actor: FileActor): Promise<IFile> {
-    if (actor.role !== UserRole.ADMIN) {
-      throw new ForbiddenError("Only administrators can delete files");
-    }
-
     const file = await this.getFileById(fileId);
-    const deletedFile = await this.fileRepository.deleteById(fileId);
 
-    if (!deletedFile) {
-      throw new NotFoundError("File not found");
+    if (
+      actor.role !== UserRole.ADMIN &&
+      !(actor.role === UserRole.EDITOR && file.uploadedBy === actor.id)
+    ) {
+      throw new ForbiddenError("You do not have permission to delete this file");
     }
 
-    try {
-      await unlink(join(this.uploadsDir, file.storedName));
-    } catch (error: unknown) {
-      if (!hasErrorCode(error, "ENOENT")) {
-        throw error;
-      }
+    const deletedAt = new Date().toISOString();
+    const deleted = await this.fileRepository.updateById(fileId, (current) => ({
+      ...current,
+      deletedAt,
+      updatedAt: deletedAt,
+    }));
+
+    if (!deleted) {
+      throw new NotFoundError("File not found");
     }
 
     recordAudit({
@@ -309,9 +318,12 @@ export class FileService {
       actorId: actor.id,
       targetId: file.id,
       ipAddress: actor.ipAddress,
-      metadata: actorMetadata(actor, file.originalName),
+      metadata: {
+        ...actorMetadata(actor, file.originalName),
+        softDelete: true,
+      },
     });
 
-    return file;
+    return deleted;
   }
 }
