@@ -60,4 +60,8 @@ export class UserRepository {
 
     return createdUser;
   }
+
+    async findAll(): Promise<IUser[]> {
+    return this.store.readAll();
+  }
 }
