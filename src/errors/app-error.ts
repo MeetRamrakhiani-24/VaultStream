@@ -21,6 +21,12 @@ export class AuthError extends AppError {
   }
 }
 
+export class UnauthorizedError extends AuthError {
+  constructor(message = "Authentication required") {
+    super(message);
+  }
+}
+
 export class ForbiddenError extends AppError {
   constructor(message = "Access forbidden") {
     super(message, 403, "FORBIDDEN");
@@ -36,6 +42,24 @@ export class NotFoundError extends AppError {
 export class RateLimitError extends AppError {
   constructor(message = "Too many requests") {
     super(message, 429, "RATE_LIMITED");
+  }
+}
+
+export class TooManyRequestsError extends RateLimitError {
+  constructor(message = "Too many requests") {
+    super(message);
+  }
+}
+
+export class DuplicateError extends AppError {
+  constructor(message = "Resource already exists") {
+    super(message, 409, "DUPLICATE");
+  }
+}
+
+export class PayloadTooLargeError extends AppError {
+  constructor(message = "File size exceeds maximum allowed limit") {
+    super(message, 413, "PAYLOAD_TOO_LARGE");
   }
 }
 

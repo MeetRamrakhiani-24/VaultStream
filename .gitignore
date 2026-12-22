@@ -1,8 +1,20 @@
 .DS_Store
 node_modules/
 dist/
+*.tsbuildinfo
+coverage/
+
+# Environment files (keep .env.example tracked)
 .env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+
+# Runtime storage & atomic write temp files
 storage/*.json
 storage/*.log
+storage/*.tmp
 storage/uploads/*
 !storage/uploads/.gitkeep
