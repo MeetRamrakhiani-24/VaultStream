@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VaultStream admin login</title>
+  <link rel="stylesheet" href="/public/styles.css">
+</head>
+<body>
+  <main class="narrow">
+    <h1>VaultStream admin</h1>
+    <% if (error) { %>
+      <p class="alert"><%= error %></p>
+    <% } %>
+    <form method="post" action="/admin/login">
+      <label>Email <input type="email" name="email" required></label>
+      <label>Password <input type="password" name="password" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

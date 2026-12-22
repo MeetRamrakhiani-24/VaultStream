@@ -8,6 +8,7 @@ import { AuditAction, IUser, UserRole } from "../types/models";
 import { hashPassword, verifyPassword } from "../utils/password";
 import { signAccessToken } from "../utils/jwt";
 import { recordAudit } from "./audit.service";
+import { LogExecution } from "../decorators/log-execution";
 
 export interface PublicUser {
   id: string;
@@ -48,6 +49,7 @@ function isUserRole(value: unknown): value is UserRole {
 export class AuthService {
   constructor(private readonly userRepository: UserRepository) {}
 
+  @LogExecution
   async register(input: RegisterInput): Promise<AuthResult> {
     const name = input.name.trim();
     const email = input.email.trim();
@@ -96,6 +98,7 @@ export class AuthService {
     return { user: publicUser, token };
   }
 
+  @LogExecution
   async login(input: LoginInput): Promise<AuthResult> {
     const email = input.email.trim();
 

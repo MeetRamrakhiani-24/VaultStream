@@ -24,7 +24,7 @@ fileRouter.patch(
 );
 fileRouter.delete(
   "/:id",
-  authorizeRoles(UserRole.ADMIN),
+  authorizeRoles(UserRole.ADMIN, UserRole.EDITOR),
   fileController.delete,
 );
 

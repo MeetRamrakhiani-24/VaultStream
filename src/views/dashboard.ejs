@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="30">
+  <title>VaultStream dashboard</title>
+  <link rel="stylesheet" href="/public/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>VaultStream dashboard</h1>
+    <form method="post" action="/admin/logout"><button type="submit">Sign out</button></form>
+  </header>
+  <main>
+    <p class="muted">Updated <%= metrics.generatedAt %> &middot; refreshes every 30 seconds</p>
+
+    <section class="cards">
+      <article class="card"><h2>Total users</h2><p class="value"><%= metrics.totalUsers %></p></article>
+      <article class="card"><h2>Active files</h2><p class="value"><%= metrics.activeFiles %></p></article>
+      <article class="card"><h2>Archived files</h2><p class="value"><%= metrics.archivedFiles %></p></article>
+      <article class="card"><h2>Storage used</h2><p class="value"><%= formatBytes(metrics.totalStorageBytes) %></p></article>
+    </section>
+
+    <section>
+      <h2>Latest 15 audit entries</h2>
+      <% if (metrics.recentAuditEntries.length === 0) { %>
+        <p class="muted">No audit entries yet.</p>
+      <% } else { %>
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Action</th><th>Actor</th><th>IP</th><th>Details</th></tr>
+          </thead>
+          <tbody>
+            <% metrics.recentAuditEntries.forEach((entry) => { %>
+              <tr>
+                <td><%= entry.timestamp %></td>
+                <td><span class="badge"><%= entry.action %></span></td>
+                <td><%= entry.actorId ?? "-" %></td>
+                <td><%= entry.ipAddress %></td>
+                <td><%= entry.metadata.fileName ?? entry.metadata.email ?? entry.metadata.reason ?? "" %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      <% } %>
+    </section>
+  </main>
+</body>
+</html>
